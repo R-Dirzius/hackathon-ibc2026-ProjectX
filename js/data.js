@@ -175,6 +175,7 @@ function blankTest() {
     positions: [""],
     assumptions: [],
     aiView: null,
+    forecast: null,
     counts: null,
     observations: [],
     thresholds: structuredClone(DEFAULT_THRESHOLDS),

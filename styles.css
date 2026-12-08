@@ -267,6 +267,12 @@ summary { font-weight: 700; cursor: pointer; padding: .4rem 0; }
 .ai-view { border: 1px dashed var(--accent-2); }
 .ai-view h2 { margin-top: .5rem; }
 .ai-view p:last-child { margin-bottom: 0; }
+.forecast { list-style: none; padding: 0; margin: .5rem 0; }
+.forecast li { border-top: 1px solid var(--line); padding: .7rem 0; }
+.forecast p { margin-bottom: .2rem; font-size: .92rem; }
+.forecast .guess { font-size: 1.5rem; font-weight: 800; margin-right: .4rem; font-variant-numeric: tabular-nums; }
+.sources { margin: 0; padding-left: 1.1rem; font-size: .9rem; overflow-wrap: anywhere; }
+.sources li { margin-bottom: .5rem; }
 
 fieldset.field { border: 0; padding: 0; margin: .8rem 0 0; min-width: 0; }
 fieldset.field legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }

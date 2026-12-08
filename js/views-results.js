@@ -207,6 +207,7 @@ function viewDashboard(test) {
     ${earlyWarning(r)}
     ${resultsForm(test)}
     <div class="grid3">${r.measures.map((m) => measureCard(m, r)).join("")}</div>
+    ${forecastPanel(test)}
     ${aiViewPanel(test)}
     ${signOffPanel(test, r)}
     ${positionTable(test)}
@@ -316,6 +317,7 @@ function viewCard(test) {
         <p class="card-view"><strong>AI’s view of the idea:</strong> ${aiView(test)
           ? `${esc(aiView(test).rating)}. ${esc(aiView(test).summary)}`
           : "Not judged."}</p>
+        ${forecastLine(test)}
         ${notes ? `<h3>Seen most often</h3><ul>${notes}</ul>` : ""}
       </section>
 
