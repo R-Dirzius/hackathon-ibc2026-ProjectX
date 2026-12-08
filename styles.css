@@ -275,6 +275,13 @@ summary { font-weight: 700; cursor: pointer; padding: .4rem 0; }
 .sources li { margin-bottom: .5rem; }
 .agent-log { margin: .5rem 0; padding-left: 1.3rem; font-size: .9rem; overflow-wrap: anywhere; }
 .agent-log li { margin-bottom: .4rem; }
+.answers { display: flex; gap: .4rem; margin: .5rem 0; }
+.answers button {
+  flex: 1; min-height: 48px; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+.answers button[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
+.answers button:disabled { cursor: default; opacity: .7; }
 
 fieldset.field { border: 0; padding: 0; margin: .8rem 0 0; min-width: 0; }
 fieldset.field legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }

@@ -96,17 +96,42 @@ function aiPanels(test) {
   return view || liveAIPanel(test);
 }
 
+function answerButtons(test, assumption) {
+  const locked = hasData(test) ? "disabled" : "";
+  const buttons = ANSWERS.map((answer) => `
+    <button type="button" data-action="answer" data-id="${assumption.id}" data-value="${answer.value}"
+      aria-pressed="${assumption.verdict === answer.value}" ${locked}>${answer.label}</button>`).join("");
+  return `<div class="answers" role="group" aria-label="Is this true?">${buttons}</div>`;
+}
+
+function quickCheckPanel(test) {
+  if (!isSelfCheck(test)) return "";
+  const q = quickCheck(test.assumptions);
+  return `
+    <section class="card">
+      <span class="tag">Your answers and fixed rules, no AI</span>
+      <h2>Quick check: ${q.rating || `${q.left} answer${q.left > 1 ? "s" : ""} to go`}</h2>
+      ${q.rating
+        ? `<p>${q.why}</p>${q.risk ? `<p><strong>Check first:</strong> ${esc(q.risk.text)}</p>` : ""}`
+        : `<p class="muted"><a href="#assumptions">Answer all five claims</a> to get a rating.</p>`}
+      <details><summary>How it is worked out</summary><ul class="sources">${QUICK_RULES.map((r) => `<li>${r}</li>`).join("")}</ul></details>
+      <p class="muted"><small>A guess before the test. Households decide the result.</small></p>
+    </section>`;
+}
+
 function viewAssumptions(test) {
   if (!test.assumptions.length) return `<div class="narrow"><h1>Assumptions</h1>${needsMap()}</div>`;
 
   // While the agent works, show what it has written so far.
   const draft = test.agent?.draft?.assumptions;
+  const self = !draft?.length && isSelfCheck(test);
   const cards = (draft?.length ? draft : test.assumptions).map((a) => {
     const e = evidenceFor(test, a.id);
     return `
       <article class="card assumption">
-        ${verdictTag(a.verdict)}
+        ${self ? "" : verdictTag(a.verdict)}
         <p>${esc(a.text)}</p>
+        ${self ? answerButtons(test, a) : ""}
         ${a.why ? `<p class="why">AI: ${esc(a.why)}</p>` : ""}
         <p class="evidence">Scouts saw: ${e.households ? `${e.confirms} households for · ${e.disproves} against` : "nothing yet"}</p>
       </article>`;
@@ -115,13 +140,18 @@ function viewAssumptions(test) {
   return `
     <div class="narrow">
       <h1>Risky assumptions</h1>
-      <p class="muted">AI judges these from its own knowledge. No person has to check them.</p>
+      <p class="muted">${self
+        ? "Is each claim true? Answer all five for a quick rating."
+        : "AI judges these from its own knowledge. No person has to check them."}</p>
       <div class="note-box">
-        <p><strong>AI-suggested and not verified.</strong></p>
-        <p>${assumptionsSource(draft?.length ? { live: true } : aiView(test))}</p>
+        <p><strong>${self ? "Template claims, answered by you." : "AI-suggested and not verified."}</strong></p>
+        <p>${self
+          ? hasData(test) ? "Your answers are locked because the household results are in." : "No AI is used for this rating. Answer honestly: it is only as good as your answers."
+          : assumptionsSource(draft?.length ? { live: true } : aiView(test))}</p>
       </div>
-      ${aiPanels(test)}
+      ${self ? "" : aiPanels(test)}
       ${cards}
+      ${self ? quickCheckPanel(test) + aiPanels(test) : ""}
       <a class="btn" href="#dashboard">Next: Dashboard</a>
     </div>`;
 }

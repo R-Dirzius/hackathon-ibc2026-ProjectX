@@ -207,6 +207,7 @@ function viewDashboard(test) {
     ${earlyWarning(r)}
     ${resultsForm(test)}
     <div class="grid3">${r.measures.map((m) => measureCard(m, r)).join("")}</div>
+    ${quickCheckPanel(test)}
     ${forecastPanel(test)}
     ${aiViewPanel(test)}
     ${signOffPanel(test, r)}
@@ -259,7 +260,7 @@ function viewCard(test) {
         return `
           <tr>
             <td>${esc(a.text)}</td>
-            <td>${verdictTag(a.verdict)}</td>
+            <td>${verdictTag(a.self ? answerLabel(a.verdict) || "Not answered" : a.verdict)}</td>
             <td class="seen">${e.households ? `${e.confirms} for · ${e.disproves} against` : "No notes"}</td>
           </tr>`;
       }).join("")
@@ -309,14 +310,16 @@ function viewCard(test) {
       </section>
 
       <section>
-        <h2>What AI judged, and what Scouts saw</h2>
+        <h2>${isSelfCheck(test) ? "What you answered" : "What AI judged"}, and what Scouts saw</h2>
         <table class="claims">
-          <thead><tr><th>Assumption <small>(from AI)</small></th><th>AI judgement</th><th>Households seen</th></tr></thead>
+          <thead><tr><th>Assumption <small>(${isSelfCheck(test) ? "template" : "from AI"})</small></th><th>${isSelfCheck(test) ? "Your answer" : "AI judgement"}</th><th>Households seen</th></tr></thead>
           <tbody>${claims}</tbody>
         </table>
-        <p class="card-view"><strong>AI’s view of the idea:</strong> ${aiView(test)
+        ${isSelfCheck(test)
+          ? `<p class="card-view"><strong>Quick check (your answers, no AI):</strong> ${quickCheck(test.assumptions).rating || "not finished"}.</p>`
+          : `<p class="card-view"><strong>AI’s view of the idea:</strong> ${aiView(test)
           ? `${esc(aiView(test).rating)}. ${esc(aiView(test).summary)}`
-          : "Not judged."}</p>
+          : "Not judged."}</p>`}
         ${forecastLine(test)}
         ${notes ? `<h3>Seen most often</h3><ul>${notes}</ul>` : ""}
       </section>

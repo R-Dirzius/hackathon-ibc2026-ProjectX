@@ -150,3 +150,57 @@ function topNotes(test, limit) {
     .sort((a, b) => b.count - a.count)
     .slice(0, limit);
 }
+
+/*
+ * Quick check before a test, with no AI. The person answers the five template claims and
+ * fixed rules rate the idea. It is only as good as the answers.
+ */
+const ANSWERS = [
+  { value: "Likely true", label: "Yes" },
+  { value: "Unsure", label: "Not sure" },
+  { value: "Likely wrong", label: "No" },
+];
+const HABIT_CLAIMS = ["a1", "a3"]; // a moment in the day, and the habit itself
+
+const QUICK_RULES = [
+  "Unlikely: the moment or the habit is missing, or three or more answers are No.",
+  "Not convincing yet: otherwise, fewer than three answers are Yes.",
+  "Promising: no answer is No and at least four are Yes.",
+  "Promising, with changes: everything else.",
+];
+
+function answerLabel(verdict) {
+  return ANSWERS.find((a) => a.value === verdict)?.label || null;
+}
+
+function quickCheck(assumptions) {
+  const left = assumptions.filter((a) => !a.verdict).length;
+  if (left) return { rating: null, left };
+
+  const yes = assumptions.filter((a) => a.verdict === "Likely true").length;
+  const no = assumptions.filter((a) => a.verdict === "Likely wrong");
+  const habitMissing = no.some((a) => HABIT_CLAIMS.includes(a.id));
+
+  let rating = "Promising, with changes";
+  let why = "At least three answers are Yes, but something still needs work.";
+  if (habitMissing || no.length >= 3) {
+    rating = "Unlikely";
+    why = habitMissing ? "People do not have the moment or the habit yet." : "Three or more answers are No.";
+  } else if (yes < 3) {
+    rating = "Not convincing yet";
+    why = "Fewer than three answers are a clear Yes.";
+  } else if (!no.length && yes >= 4) {
+    rating = "Promising";
+    why = "No answer is No and at least four are Yes.";
+  }
+
+  // Check a No before a Not sure, and the habit claims before the others.
+  const weight = (a) => (a.verdict === "Likely wrong" ? 0 : 2) + (HABIT_CLAIMS.includes(a.id) ? 0 : 1);
+  const risk = assumptions.filter((a) => a.verdict !== "Likely true").sort((a, b) => weight(a) - weight(b))[0] || null;
+  return { rating, why, risk, left: 0 };
+}
+
+/* True while a test still has the template claims, which a person answers. */
+function isSelfCheck(test) {
+  return !test.isDemo && !test.aiView && Boolean(test.assumptions[0]?.self);
+}

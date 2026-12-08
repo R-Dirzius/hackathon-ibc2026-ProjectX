@@ -78,6 +78,13 @@ const ACTIONS = {
     el.textContent = next === "dark" ? "☀ Light" : "☾ Dark";
     el.setAttribute("aria-label", `Switch to ${next === "dark" ? "light" : "dark"} mode`);
   },
+  answer: (el) => {
+    const test = currentTest();
+    const claim = test.assumptions.find((a) => a.id === el.dataset.id);
+    if (!claim || !isSelfCheck(test) || hasData(test)) return;
+    claim.verdict = el.dataset.value;
+    refresh();
+  },
   "undo-signoff": () => { currentTest().signOff = null; refresh(); },
   scenario: (el) => { state.current = el.dataset.scenario; refresh(); },
 

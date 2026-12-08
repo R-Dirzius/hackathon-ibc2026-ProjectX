@@ -193,5 +193,5 @@ function sampleAssumptions(test) {
     `Households would swap something they buy today for ${test.product}.`,
     `People in ${test.target} will pay a similar price to the one in ${test.home}.`,
   ];
-  return texts.map((text, i) => ({ id: "a" + (i + 1), text, verdict: null, why: "" }));
+  return texts.map((text, i) => ({ id: "a" + (i + 1), text, verdict: null, why: "", self: true }));
 }
