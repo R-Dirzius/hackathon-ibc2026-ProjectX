@@ -51,18 +51,27 @@ function computeResults(test, observations = test.observations) {
   const week1 = observations.filter((o) => o.week === 1);
   const week2 = observations.filter((o) => o.week === 2);
 
-  const momentCounts = {};
-  byHousehold.forEach((logs) => {
-    const m = usualMoment(logs);
-    if (m) momentCounts[m] = (momentCounts[m] || 0) + 1;
-  });
-  const [topMoment, topCount] =
-    Object.entries(momentCounts).sort((a, b) => b[1] - a[1])[0] || [null, 0];
+  // Households offered it for breakfast and for dessert are not expected to share a time,
+  // so each household is compared with the others in its own position.
+  const moments = test.positions
+    .map((name, i) => {
+      const tally = {};
+      let households = 0;
+      byHousehold.forEach((logs, id) => {
+        if (positionIndex(test, id) !== i) return;
+        households += 1;
+        const m = usualMoment(logs);
+        if (m) tally[m] = (tally[m] || 0) + 1;
+      });
+      const [moment, count] = Object.entries(tally).sort((a, b) => b[1] - a[1])[0] || [null, 0];
+      return { name, moment, count, households };
+    })
+    .filter((group) => group.households);
 
   const raw = {
     use: { count: week1.filter((o) => o.times >= 3).length, total: week1.length },
     pay: { count: week2.filter((o) => o.paid).length, total: week2.length },
-    moment: { count: topCount, total: byHousehold.size },
+    moment: { count: moments.reduce((sum, g) => sum + g.count, 0), total: byHousehold.size },
   };
 
   const measures = MEASURES.map((m) => {
@@ -89,40 +98,20 @@ function computeResults(test, observations = test.observations) {
     deciding: overall ? measures.filter((m) => m.verdict === overall) : [],
     households: byHousehold.size,
     weekTotals: { week1: week1.length, week2: week2.length },
-    topMoment,
+    moments,
+    topMoment: moments.length === 1 ? moments[0].moment : null,
   };
 }
 
+/* Counts households, not notes, so one household cannot count twice. */
 function evidenceFor(test, assumptionId) {
   const linked = test.observations.filter((o) => o.assumptionId === assumptionId);
+  const households = (list) => new Set(list.map((o) => o.household)).size;
   return {
-    confirms: linked.filter((o) => o.verdict === "confirms").length,
-    disproves: linked.filter((o) => o.verdict === "disproves").length,
+    confirms: households(linked.filter((o) => o.verdict === "confirms")),
+    disproves: households(linked.filter((o) => o.verdict === "disproves")),
+    households: households(linked),
   };
-}
-
-/*
- * Stand-in for an AI check: a counting rule over Scout notes, no real AI call.
- * It only advises. A person sets the status.
- */
-const AI_CHECK_MIN_NOTES = 3;
-
-function aiCheck(test, assumptionId) {
-  const { confirms, disproves } = evidenceFor(test, assumptionId);
-  const total = confirms + disproves;
-  if (total < AI_CHECK_MIN_NOTES) {
-    return {
-      verdict: "Can’t tell yet",
-      reason: total ? `Only ${total} Scout note${total > 1 ? "s" : ""} about this.` : "No Scout notes about this.",
-    };
-  }
-  if (confirms * 100 >= total * 70) {
-    return { verdict: "Looks confirmed", reason: `${confirms} of ${total} Scout notes support it.` };
-  }
-  if (confirms * 100 <= total * 30) {
-    return { verdict: "Looks wrong", reason: `${disproves} of ${total} Scout notes go against it.` };
-  }
-  return { verdict: "Mixed", reason: `${confirms} Scout notes for, ${disproves} against.` };
 }
 
 /* The most repeated Scout notes, with how many households said it. */

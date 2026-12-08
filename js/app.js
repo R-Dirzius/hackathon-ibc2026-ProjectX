@@ -21,7 +21,7 @@ const ROUTES = {
 };
 
 function routeName() {
-  const name = location.hash.replace(/^#\//, "");
+  const name = location.hash.replace(/^#\/?/, "");
   return ROUTES[name] ? name : "start";
 }
 
@@ -49,11 +49,11 @@ function refresh() {
 }
 
 function go(route) {
-  if (location.hash === "#/" + route) {
+  if (location.hash === "#" + route) {
     render();
     window.scrollTo(0, 0);
   } else {
-    location.hash = "#/" + route;
+    location.hash = "#" + route;
   }
 }
 
@@ -64,10 +64,12 @@ function formMessage(form, text) {
 
 const ACTIONS = {
   print: () => window.print(),
+  "ask-ai": () => askLiveAI(currentTest()),
+  "stop-ai": () => currentTest().aiBusy?.abort(),
   theme: (el) => {
     const root = document.documentElement;
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
+    const next = root.dataset.mode === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
     // The button names the mode you get by pressing it.
     el.textContent = next === "dark" ? "☀ Light" : "☾ Dark";
     el.setAttribute("aria-label", `Switch to ${next === "dark" ? "light" : "dark"} mode`);
@@ -76,7 +78,6 @@ const ACTIONS = {
   scenario: (el) => { state.current = el.dataset.scenario; refresh(); },
 
   "new-test": () => {
-    if (state.custom?.observations.length && !window.confirm("Replace your current new test? Its observations will be lost.")) return;
     state.custom = blankTest();
     state.current = "custom";
     go("map");
@@ -92,6 +93,15 @@ const ACTIONS = {
     refresh();
   },
 
+  "load-samples": () => {
+    const t = currentTest();
+    if (t.observations.length || !mapReady(t) || !t.assumptions.length) return;
+    t.positions = t.positions.map((p) => p.trim()).filter(Boolean);
+    t.observations = sampleObservations(t);
+    render();
+    window.scrollTo(0, 0);
+  },
+
   "add-position": () => {
     const t = currentTest();
     if (t.positions.length < 3 && !t.observations.length) t.positions.push("");
@@ -104,12 +114,6 @@ const ACTIONS = {
     refresh();
   },
 
-  status: (el) => {
-    const { id, status } = el.dataset;
-    currentTest().assumptions.find((a) => a.id === id).status = status;
-    refresh();
-    document.querySelector(`[data-id="${id}"][data-status="${status}"]`)?.focus({ preventScroll: true });
-  },
 };
 
 const FORMS = {
@@ -117,12 +121,15 @@ const FORMS = {
     const test = currentTest();
     if (!mapReady(test)) return formMessage(form, "Fill in every box and at least one position.");
     test.positions = test.positions.map((p) => p.trim()).filter(Boolean);
-    if (!test.isDemo) {
-      // New sample suggestions when the description changes, unless a person has already checked some.
-      const key = JSON.stringify([test.product, test.home, test.target, test.positions[0]]);
-      const untouched = test.assumptions.every((a) => a.status === "Unchecked") && !test.observations.length;
-      if (!test.assumptions.length || (untouched && key !== test.assumptionKey)) {
+    if (!test.isDemo && !test.observations.length) {
+      // New assumptions, and a new judgement, whenever the description changes.
+      const key = ideaKey(test);
+      if (!test.assumptions.length || key !== test.assumptionKey) {
+        test.aiBusy?.abort();
+        test.aiBusy = null;
+        test.aiError = "";
         test.assumptions = sampleAssumptions(test);
+        test.aiView = isDemoProduct(test) ? DEMO_AI_VIEW : null;
         test.assumptionKey = key;
       }
     }

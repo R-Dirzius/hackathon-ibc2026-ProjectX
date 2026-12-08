@@ -1,0 +1,5 @@
+.DS_Store
+.claude/
+.vercel/
+backup-before-ai-judging/
+backup-with-scout-log/

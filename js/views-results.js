@@ -40,17 +40,24 @@ function zoneBar(m) {
 function measureCard(m, r) {
   let detail = "Nothing logged yet.";
   if (m.total) {
-    detail = m.id === "moment"
-      ? r.topMoment
-        ? `${m.count} of ${m.total} households use it in the ${r.topMoment.toLowerCase()}.`
-        : `None of ${m.total} households has used it yet.`
-      : `${m.count} of ${m.total} households.`;
+    if (m.id !== "moment") {
+      detail = `${m.count} of ${m.total} households.`;
+    } else if (!m.count) {
+      detail = `None of ${m.total} households has used it yet.`;
+    } else if (r.moments.length === 1) {
+      detail = `${m.count} of ${m.total} households use it at the same moment: ${r.topMoment.toLowerCase()}.`;
+    } else {
+      const times = r.moments.map((g) => `${esc(g.name)}: ${g.moment ? g.moment.toLowerCase() : "not used"}`);
+      detail = `${m.count} of ${m.total} households use it at the most common time for their position.<br><small>${times.join(" · ")}</small>`;
+    }
   }
   return `
     <article class="card measure">
       <header><h3>${m.label}</h3>${pill(m.verdict)}</header>
-      <p class="big">${m.pct === null ? "–" : m.pct + "%"}</p>
-      <p>${detail}</p>
+      <div class="figures">
+        <p class="big">${m.pct === null ? "–" : m.pct + "%"}</p>
+        <p>${detail}</p>
+      </div>
       ${zoneBar(m)}
     </article>`;
 }
@@ -90,7 +97,7 @@ function rulesPanel(test) {
   return `
     <section class="card">
       <h2>Decision rules <span class="tag">${locked ? "🔒 Locked" : "Open until the first observation"}</span></h2>
-      <p class="muted">The weakest of the three measures decides. ${locked
+      <p class="muted">The weakest of the three measures decides. “Same moment” is counted within each position. ${locked
         ? "Rules locked when the first observation was logged, so nobody can move the goalposts."
         : "Agree the numbers now. They lock when the first observation is logged."}</p>
       <form data-form="rules" novalidate>
@@ -123,6 +130,17 @@ function signOffPanel(test, r) {
     </section>`;
 }
 
+/* Demo only: swaps in one of three fictional data sets. */
+function exampleSwitch() {
+  return `
+    <div class="scenario" role="group" aria-label="Show example result">
+      <span>Show example result</span>
+      <button type="button" data-action="scenario" data-scenario="go">Go</button>
+      <button type="button" data-action="scenario" data-scenario="adapt">Adapt</button>
+      <button type="button" data-action="scenario" data-scenario="stop">Stop</button>
+    </div>`;
+}
+
 function viewDashboard(test) {
   const r = computeResults(test);
   const hero = r.overall
@@ -138,19 +156,48 @@ function viewDashboard(test) {
          <p class="eyebrow">Result</p>
          <p class="word">NOT YET</p>
          <p>A decision needs Scout observations from week 1 and week 2.</p>
-         <p class="why">This version has no screen for adding them. The demo scenarios include sample observations.</p>
+         ${mapReady(test) && test.assumptions.length
+           ? `<button class="btn" data-action="load-samples">Load sample observations</button>
+              <p class="why">Fictional data for 60 households, to show how a result looks. Your decision rules lock when you load it.</p>`
+           : `<a class="btn" href="#map">Save the Habit Map first</a>`}
        </section>`;
 
   return `
     <h1>Dashboard</h1>
     <p class="muted">${testLine(test)} · ${r.households} households logged</p>
+    ${exampleSwitch()}
+    ${!test.isDemo && test.observations.length
+      ? `<p class="warn">Fictional sample observations. This is not a real result for your product.</p>`
+      : ""}
     ${hero}
     ${earlyWarning(r)}
     <div class="grid3">${r.measures.map((m) => measureCard(m, r)).join("")}</div>
+    ${aiViewPanel(test)}
     ${signOffPanel(test, r)}
     ${positionTable(test)}
     ${rulesPanel(test)}
-    <a class="btn" href="#/card">See the Habit Card</a>`;
+    <a class="btn" href="#card">See the Habit Card</a>`;
+}
+
+function aiViewPanel(test) {
+  if (!test.assumptions.length) return "";
+  const view = aiView(test);
+  return view
+    ? `<section class="card ai-view">
+         <span class="tag ai">${view.live ? "Live AI" : "From AI knowledge"}, not from this test</span>
+         <h2>AI’s view: ${esc(view.rating)}</h2>
+         <p>${esc(view.summary)}</p>
+         <p class="muted">${esc(view.next)}</p>
+       </section>`
+    : `<section class="card ai-view">
+         <h2>AI’s view: not judged yet</h2>
+         <p class="muted"><a href="#assumptions">Ask live AI on the Assumptions screen.</a></p>
+       </section>`;
+}
+
+function verdictTag(verdict) {
+  const label = verdict || "Not judged";
+  return `<span class="status status-${label.toLowerCase().replace(/ /g, "-")}">${label}</span>`;
 }
 
 function testLine(test) {
@@ -164,7 +211,7 @@ function viewCard(test) {
 
   const results = r.measures.map((m) => `
     <tr>
-      <th scope="row">${m.label}</th>
+      <th scope="row">${m.label}${m.id === "moment" && r.moments.length > 1 ? " <small>(within each position)</small>" : ""}</th>
       <td class="num">${m.pct === null ? "–" : m.pct + "%"}<small>${m.total ? `${m.count} of ${m.total}` : ""}</small></td>
       <td class="rule-text">Go ${m.thresholds.go}%+<br>Stop under ${m.thresholds.adapt}%</td>
       <td>${pill(m.verdict)}</td>
@@ -176,8 +223,8 @@ function viewCard(test) {
         return `
           <tr>
             <td>${esc(a.text)}</td>
-            <td class="seen">${e.confirms || e.disproves ? `${e.confirms} for · ${e.disproves} against` : "No notes"}<br><strong>AI: ${aiCheck(test, a.id).verdict.toLowerCase()}</strong></td>
-            <td><span class="status status-${a.status.toLowerCase()}">${a.status}</span></td>
+            <td>${verdictTag(a.verdict)}</td>
+            <td class="seen">${e.households ? `${e.confirms} for · ${e.disproves} against` : "No notes"}</td>
           </tr>`;
       }).join("")
     : `<tr><td colspan="3">No assumptions yet.</td></tr>`;
@@ -192,8 +239,10 @@ function viewCard(test) {
 
   return `
     <div class="no-print card-actions">
-      <button class="btn" data-action="print">Print or save as PDF</button>
-      <a class="btn secondary" href="#/dashboard">Back to Dashboard</a>
+      ${window.claude
+        ? `<p class="muted">Printing works in the local copy of the app, not on this published page.</p>`
+        : `<button class="btn" data-action="print">Print or save as PDF</button>`}
+      <a class="btn secondary" href="#dashboard">Back to Dashboard</a>
     </div>
     <article class="sheet">
       <header class="sheet-head">
@@ -224,17 +273,20 @@ function viewCard(test) {
       </section>
 
       <section>
-        <h2>What AI claimed, and what Scouts saw</h2>
+        <h2>What AI judged, and what Scouts saw</h2>
         <table class="claims">
-          <thead><tr><th>AI claimed <small>(sample desk research)</small></th><th>Scouts saw · AI check</th><th>Person's check</th></tr></thead>
+          <thead><tr><th>Assumption <small>(from AI)</small></th><th>AI judgement</th><th>Households seen</th></tr></thead>
           <tbody>${claims}</tbody>
         </table>
-        ${notes ? `<h3>Heard most often</h3><ul>${notes}</ul>` : ""}
+        <p class="card-view"><strong>AI’s view of the idea:</strong> ${aiView(test)
+          ? `${esc(aiView(test).rating)}. ${esc(aiView(test).summary)}`
+          : "Not judged."}</p>
+        ${notes ? `<h3>Seen most often</h3><ul>${notes}</ul>` : ""}
       </section>
 
       <footer>
         <p>${confirmed}</p>
-        <p><small>AI suggests and checks (simulated). People confirm and decide. All data on this card is fictional.</small></p>
+        <p><small>AI judgement is from general knowledge and is not verified. Household behaviour decides the result. All data on this card is fictional.</small></p>
       </footer>
     </article>`;
 }

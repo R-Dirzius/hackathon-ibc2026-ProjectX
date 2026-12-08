@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/Hackathon", "destination": "/", "permanent": false },
+    { "source": "/Hackathon/", "destination": "/", "permanent": false }
+  ]
+}

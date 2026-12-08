@@ -1,8 +1,6 @@
 /* Start, Habit Map and Assumptions. */
 "use strict";
 
-const STATUSES = ["Unchecked", "Confirmed", "Wrong"];
-
 function mapReady(test) {
   return [test.product, test.home, test.target, test.habit].every((v) => v.trim()) &&
     test.positions.some((p) => p.trim());
@@ -13,7 +11,7 @@ function needsMap() {
     <section class="card">
       <h2>Fill in the Habit Map first</h2>
       <p class="muted">Describe the product and the habit it needs, then save.</p>
-      <a class="btn" href="#/map">Go to Habit Map</a>
+      <a class="btn" href="#map">Go to Habit Map</a>
     </section>`;
 }
 
@@ -27,11 +25,11 @@ function viewStart() {
     </section>
     <ol class="steps narrow">
       <li>Describe the habit your product needs</li>
-      <li>Check the risky assumptions</li>
+      <li>AI judges the risky assumptions</li>
       <li>Local students watch what households do</li>
       <li>Read the result: Go, Adapt or Stop</li>
     </ol>
-    <p class="muted narrow">We don’t ask people if they like it. AI suggests; people confirm and decide.</p>`;
+    <p class="muted narrow">We don’t ask people if they like it. AI judges the assumptions; what households do decides the result.</p>`;
 }
 
 function viewMap(test) {
@@ -45,9 +43,10 @@ function viewMap(test) {
         : ""}
     </div>`).join("");
 
+  // Once households have tested it, the product being tested cannot change.
   const field = (key, label, placeholder) => `
     <label for="f-${key}">${label}</label>
-    <input id="f-${key}" data-field="${key}" value="${esc(test[key])}" placeholder="${placeholder}" maxlength="60" autocomplete="off">`;
+    <input id="f-${key}" data-field="${key}" value="${esc(test[key])}" placeholder="${placeholder}" maxlength="60" autocomplete="off" ${locked ? "disabled" : ""}>`;
 
   return `
     <div class="narrow">
@@ -67,7 +66,7 @@ function viewMap(test) {
             ? `<button type="button" class="btn secondary small" data-action="add-position">+ Add position</button>`
             : ""}
           <p class="muted"><small>${locked
-            ? "Positions are locked: households have already been given one."
+            ? "Product, countries and positions are locked: households have already tested them."
             : "Households are given one position each, in turn by household number."}</small></p>
         </fieldset>
 
@@ -78,39 +77,37 @@ function viewMap(test) {
     </div>`;
 }
 
+function assumptionsSource(view) {
+  if (!view) return "These are template claims. AI has not judged them yet.";
+  return view.live
+    ? "Claude wrote these just now from general knowledge. No sources were checked, so they can be wrong or out of date."
+    : "Claude, an AI, wrote this judgement in advance from general knowledge. No sources were checked, so it can be wrong or out of date.";
+}
+
 function viewAssumptions(test) {
   if (!test.assumptions.length) return `<div class="narrow"><h1>Assumptions</h1>${needsMap()}</div>`;
 
-  const checked = test.assumptions.filter((a) => a.status !== "Unchecked").length;
   const cards = test.assumptions.map((a) => {
-    const ai = aiCheck(test, a.id);
-    const open = a.status === "Unchecked";
+    const e = evidenceFor(test, a.id);
     return `
       <article class="card assumption">
-        <span class="tag ai">AI suggested${open ? " · not verified" : ""}</span>
-        ${open ? "" : `<span class="tag person">Marked ${a.status.toLowerCase()} by a person</span>`}
+        ${verdictTag(a.verdict)}
         <p>${esc(a.text)}</p>
-        <div class="ai-check">
-          <strong>AI check: ${ai.verdict}</strong>
-          <span>${ai.reason}</span>
-        </div>
-        <h3>Your check</h3>
-        <div class="seg" role="group" aria-label="Your check">
-          ${STATUSES.map((s) => `<button type="button" data-action="status" data-id="${a.id}" data-status="${s}" aria-pressed="${a.status === s}">${s}</button>`).join("")}
-        </div>
+        ${a.why ? `<p class="why">AI: ${esc(a.why)}</p>` : ""}
+        <p class="evidence">Scouts saw: ${e.households ? `${e.confirms} households for · ${e.disproves} against` : "nothing yet"}</p>
       </article>`;
   }).join("");
 
   return `
     <div class="narrow">
       <h1>Risky assumptions</h1>
-      <p class="muted">AI checked ${test.assumptions.length} · A person checked ${checked}</p>
+      <p class="muted">AI judges these from its own knowledge. No person has to check them.</p>
       <div class="note-box">
-        <p><strong>AI-suggested and not yet verified.</strong></p>
-        <p>AI suggests each claim, then checks it against Scout notes. Both are simulated: no real AI calls. The AI check is advice; only a person can mark a claim Confirmed or Wrong.</p>
+        <p><strong>AI-suggested and not verified.</strong></p>
+        <p>${assumptionsSource(aiView(test))}</p>
       </div>
+      ${aiView(test) ? aiViewPanel(test) : liveAIPanel(test)}
       ${cards}
-      <a class="btn" href="#/dashboard">Next: Dashboard</a>
+      <a class="btn" href="#dashboard">Next: Dashboard</a>
     </div>`;
 }
-
