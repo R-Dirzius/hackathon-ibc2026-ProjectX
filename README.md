@@ -17,6 +17,6 @@ Built with:
 Claude, Github, Vercel
 
 Team:
-Builder (Rytis, Nedas) · Product lead (Ūla) · Researcher  (Mila)· Tester and video lead (Mila, Rugile)
+Builder (Rytis, Nedas) · Product lead (Ūla) · Researcher  (Mila M.)· Tester and video lead (Mila G., Rugile)
 
 All data in this app is invented example data.
