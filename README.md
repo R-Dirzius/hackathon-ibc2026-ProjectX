@@ -11,7 +11,7 @@ What the app does:
 - Main feature: Checks whether the assumptions about the product demand in the new market are correct with quick research and small real-world tests.
 - Second feature: Makes the analysis whether it is worth it to go ahead with the expansion as it is, go ahead with some moderations, or abandon the expansion into that particular country as a whole.
 Live link:
-https://…
+https://hackathon-ibc2026-projectx.vercel.app/
 
 Built with:
 Claude, Github, Vercel
