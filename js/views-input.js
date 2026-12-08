@@ -33,7 +33,7 @@ function viewStart() {
 }
 
 function viewMap(test) {
-  const locked = test.observations.length > 0;
+  const locked = hasData(test);
   const positions = test.positions.map((p, i) => `
     <div class="position-input">
       <input data-position="${i}" value="${esc(p)}" aria-label="Position ${i + 1}" maxlength="40"

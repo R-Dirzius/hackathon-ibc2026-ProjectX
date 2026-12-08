@@ -175,31 +175,11 @@ function blankTest() {
     positions: [""],
     assumptions: [],
     aiView: null,
+    counts: null,
     observations: [],
     thresholds: structuredClone(DEFAULT_THRESHOLDS),
     signOff: null,
   };
-}
-
-/*
- * Fictional observations for a new test. For the demo product they are the Adapt demo.
- * For anything else the notes are worded to fit any product and line up with the
- * assumptions from sampleAssumptions(). The numbers are the same either way.
- */
-const SAMPLE_NOTES = [
-  { group: 2, week: 1, used: true, count: 12, a: "a1", v: "confirms", note: "Used it at a time they already have a snack or meal." },
-  { group: 0, week: 1, used: false, count: 9, a: "a2", v: "disproves", note: "Left it unopened until the Scout explained what it was." },
-  { group: 1, week: 1, used: false, count: 3, a: "a2", v: "disproves", note: "Left it unopened until the Scout explained what it was." },
-  { group: 1, week: 1, used: true, count: 8, a: "a3", v: "confirms", note: "Reached for it without being reminded." },
-  { group: 0, week: 1, used: true, count: 4, a: "a3", v: "confirms", note: "Reached for it without being reminded." },
-  { group: 1, week: 2, used: false, count: 2, a: "a4", v: "disproves", note: "Kept using what they bought before." },
-  { group: 2, week: 2, paid: true, count: 7, a: "a5", v: "confirms", note: "Paid for more at the usual price." },
-  { group: 0, week: 2, paid: false, count: 6, a: "a5", v: "disproves", note: "Was offered more at the usual price and did not buy." },
-];
-
-function sampleObservations(test) {
-  if (test.aiView === DEMO_AI_VIEW) return buildDemoObservations(SCENARIOS.adapt);
-  return buildDemoObservations({ groups: SCENARIOS.adapt.groups, notes: SAMPLE_NOTES }, "HH");
 }
 
 /* Stand-in for AI desk research: fixed templates, no real AI call. */

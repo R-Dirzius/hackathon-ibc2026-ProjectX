@@ -22,6 +22,9 @@ function pill(verdict) {
 function earlyWarning(r) {
   const low = Math.min(r.weekTotals.week1, r.weekTotals.week2);
   if (!r.overall || low >= PLANNED_HOUSEHOLDS) return "";
+  if (r.entered) {
+    return `<p class="warn">Small sample: ${r.households} households. The plan is ${PLANNED_HOUSEHOLDS}, so treat this as an early signal.</p>`;
+  }
   return `<p class="warn">Early signal only: ${r.weekTotals.week1} of ${PLANNED_HOUSEHOLDS} households logged for week 1 and ${r.weekTotals.week2} for week 2.</p>`;
 }
 
@@ -42,6 +45,8 @@ function measureCard(m, r) {
   if (m.total) {
     if (m.id !== "moment") {
       detail = `${m.count} of ${m.total} households.`;
+    } else if (r.entered) {
+      detail = `${m.count} of ${m.total} households share a moment of day.`;
     } else if (!m.count) {
       detail = `None of ${m.total} households has used it yet.`;
     } else if (r.moments.length === 1) {
@@ -84,7 +89,7 @@ function positionTable(test) {
 }
 
 function rulesPanel(test) {
-  const locked = test.observations.length > 0;
+  const locked = hasData(test);
   const rows = MEASURES.map((m) => {
     const t = test.thresholds[m.id];
     return `
@@ -96,10 +101,10 @@ function rulesPanel(test) {
   }).join("");
   return `
     <section class="card">
-      <h2>Decision rules <span class="tag">${locked ? "🔒 Locked" : "Open until the first observation"}</span></h2>
+      <h2>Decision rules <span class="tag">${locked ? "🔒 Locked" : "Open until the first results"}</span></h2>
       <p class="muted">The weakest of the three measures decides. “Same moment” is counted within each position. ${locked
-        ? "Rules locked when the first observation was logged, so nobody can move the goalposts."
-        : "Agree the numbers now. They lock when the first observation is logged."}</p>
+        ? "Rules locked when the first results came in, so nobody can move the goalposts."
+        : "Agree the numbers now. They lock when the first results come in."}</p>
       <form data-form="rules" novalidate>
         ${rows}
         ${locked ? "" : `<button class="btn secondary" type="submit">Save rules</button><p class="form-msg" role="status"></p>`}
@@ -130,6 +135,39 @@ function signOffPanel(test, r) {
     </section>`;
 }
 
+const RESULT_FIELDS = [
+  { name: "households", label: "Households that took part" },
+  { name: "used", label: "Used it 3 or more times in week 1" },
+  { name: "paid", label: "Paid for more in week 2" },
+  { name: "sameMoment", label: "Used it at the same moment of day",
+    hint: "With several positions, count the most common time in each, then add them up." },
+];
+
+function canEnterResults(test) {
+  return !test.isDemo && mapReady(test) && test.assumptions.length > 0;
+}
+
+function resultsForm(test) {
+  if (!canEnterResults(test)) return "";
+  const fields = RESULT_FIELDS.map((f) => `
+    <label for="r-${f.name}">${f.label}</label>
+    ${f.hint ? `<p class="muted hint">${f.hint}</p>` : ""}
+    <input id="r-${f.name}" name="${f.name}" type="number" inputmode="numeric" min="0" step="1" value="${test.counts?.[f.name] ?? ""}">`).join("");
+  const form = `
+    <form data-form="results" novalidate>
+      ${fields}
+      <button class="btn" type="submit">${test.counts ? "Update the result" : "Show the result"}</button>
+      <p class="form-msg" role="alert"></p>
+    </form>`;
+  return test.counts
+    ? `<details class="card"><summary>Change your numbers</summary>${form}</details>`
+    : `<section class="card">
+         <h2>Enter your household results</h2>
+         <p class="muted">Count households, not packs or times. Your decision rules, further down, lock when you save.</p>
+         ${form}
+       </section>`;
+}
+
 /* Demo only: swaps in one of three fictional data sets. */
 function exampleSwitch() {
   return `
@@ -155,10 +193,9 @@ function viewDashboard(test) {
     : `<section class="verdict is-none">
          <p class="eyebrow">Result</p>
          <p class="word">NOT YET</p>
-         <p>A decision needs Scout observations from week 1 and week 2.</p>
-         ${mapReady(test) && test.assumptions.length
-           ? `<button class="btn" data-action="load-samples">Load sample observations</button>
-              <p class="why">Fictional data for 60 households, to show how a result looks. Your decision rules lock when you load it.</p>`
+         <p>A decision needs household results from week 1 and week 2.</p>
+         ${canEnterResults(test)
+           ? `<p class="why">Enter your results below.</p>`
            : `<a class="btn" href="#map">Save the Habit Map first</a>`}
        </section>`;
 
@@ -166,11 +203,9 @@ function viewDashboard(test) {
     <h1>Dashboard</h1>
     <p class="muted">${testLine(test)} · ${r.households} households logged</p>
     ${exampleSwitch()}
-    ${!test.isDemo && test.observations.length
-      ? `<p class="warn">Fictional sample observations. This is not a real result for your product.</p>`
-      : ""}
     ${hero}
     ${earlyWarning(r)}
+    ${resultsForm(test)}
     <div class="grid3">${r.measures.map((m) => measureCard(m, r)).join("")}</div>
     ${aiViewPanel(test)}
     ${signOffPanel(test, r)}
@@ -286,7 +321,7 @@ function viewCard(test) {
 
       <footer>
         <p>${confirmed}</p>
-        <p><small>AI judgement is from general knowledge and is not verified. Household behaviour decides the result. All data on this card is fictional.</small></p>
+        <p><small>AI judgement is from general knowledge and is not verified. Household behaviour decides the result. ${test.counts ? "The results were typed in by hand and are not checked." : "All data on this card is fictional."}</small></p>
       </footer>
     </article>`;
 }

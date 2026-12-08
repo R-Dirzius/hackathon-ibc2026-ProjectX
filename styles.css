@@ -152,6 +152,8 @@ input, select, textarea {
 textarea { min-height: 96px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--placeholder); }
 .form-msg { color: var(--accent); font-weight: 600; margin: .5rem 0 0; min-height: 1.2rem; }
+.hint { font-size: .85rem; margin: 0 0 .35rem; }
+summary { font-weight: 700; cursor: pointer; padding: .4rem 0; }
 
 .tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
 .tag.ai { color: var(--accent-2); border-color: var(--accent-2); border-style: dashed; }

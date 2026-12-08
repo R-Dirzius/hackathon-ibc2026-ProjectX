@@ -41,7 +41,50 @@ function usualMoment(logs) {
   return best;
 }
 
+/* Has any household result come in? The rules and the product lock from then on. */
+function hasData(test) {
+  return test.observations.length > 0 || Boolean(test.counts);
+}
+
+function scoreMeasures(test, raw) {
+  const measures = MEASURES.map((m) => {
+    const { count, total } = raw[m.id];
+    return {
+      ...m,
+      count,
+      total,
+      // Rounded down, so a displayed number never looks like it reached a threshold it missed.
+      pct: total ? Math.floor((count * 100) / total) : null,
+      verdict: verdictFor(count, total, test.thresholds[m.id]),
+      thresholds: test.thresholds[m.id],
+    };
+  });
+
+  const complete = measures.every((m) => m.verdict);
+  const overall = complete
+    ? VERDICTS[Math.min(...measures.map((m) => VERDICTS.indexOf(m.verdict)))]
+    : null;
+
+  return { measures, overall, deciding: overall ? measures.filter((m) => m.verdict === overall) : [] };
+}
+
+/* Results typed in by hand: counts of households. */
+function countedResults(test) {
+  const { households, used, paid, sameMoment } = test.counts;
+  const of = (count) => ({ count, total: households });
+  return {
+    ...scoreMeasures(test, { use: of(used), pay: of(paid), moment: of(sameMoment) }),
+    entered: true,
+    households,
+    weekTotals: { week1: households, week2: households },
+    moments: [],
+    topMoment: null,
+  };
+}
+
 function computeResults(test, observations = test.observations) {
+  if (test.counts) return countedResults(test);
+
   const byHousehold = new Map();
   observations.forEach((o) => {
     if (!byHousehold.has(o.household)) byHousehold.set(o.household, []);
@@ -74,28 +117,8 @@ function computeResults(test, observations = test.observations) {
     moment: { count: moments.reduce((sum, g) => sum + g.count, 0), total: byHousehold.size },
   };
 
-  const measures = MEASURES.map((m) => {
-    const { count, total } = raw[m.id];
-    return {
-      ...m,
-      count,
-      total,
-      // Rounded down, so a displayed number never looks like it reached a threshold it missed.
-      pct: total ? Math.floor((count * 100) / total) : null,
-      verdict: verdictFor(count, total, test.thresholds[m.id]),
-      thresholds: test.thresholds[m.id],
-    };
-  });
-
-  const complete = measures.every((m) => m.verdict);
-  const overall = complete
-    ? VERDICTS[Math.min(...measures.map((m) => VERDICTS.indexOf(m.verdict)))]
-    : null;
-
   return {
-    measures,
-    overall,
-    deciding: overall ? measures.filter((m) => m.verdict === overall) : [],
+    ...scoreMeasures(test, raw),
     households: byHousehold.size,
     weekTotals: { week1: week1.length, week2: week2.length },
     moments,

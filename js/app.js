@@ -93,24 +93,15 @@ const ACTIONS = {
     refresh();
   },
 
-  "load-samples": () => {
-    const t = currentTest();
-    if (t.observations.length || !mapReady(t) || !t.assumptions.length) return;
-    t.positions = t.positions.map((p) => p.trim()).filter(Boolean);
-    t.observations = sampleObservations(t);
-    render();
-    window.scrollTo(0, 0);
-  },
-
   "add-position": () => {
     const t = currentTest();
-    if (t.positions.length < 3 && !t.observations.length) t.positions.push("");
+    if (t.positions.length < 3 && !hasData(t)) t.positions.push("");
     refresh();
     document.querySelector(`[data-position="${t.positions.length - 1}"]`)?.focus();
   },
   "remove-position": (el) => {
     const t = currentTest();
-    if (!t.observations.length) t.positions.splice(Number(el.dataset.index), 1);
+    if (!hasData(t)) t.positions.splice(Number(el.dataset.index), 1);
     refresh();
   },
 
@@ -121,7 +112,7 @@ const FORMS = {
     const test = currentTest();
     if (!mapReady(test)) return formMessage(form, "Fill in every box and at least one position.");
     test.positions = test.positions.map((p) => p.trim()).filter(Boolean);
-    if (!test.isDemo && !test.observations.length) {
+    if (!test.isDemo && !hasData(test)) {
       // New assumptions, and a new judgement, whenever the description changes.
       const key = ideaKey(test);
       if (!test.assumptions.length || key !== test.assumptionKey) {
@@ -136,6 +127,27 @@ const FORMS = {
     go("assumptions");
   },
 
+  results: (form) => {
+    const test = currentTest();
+    if (!canEnterResults(test)) return;
+
+    const counts = {};
+    for (const f of RESULT_FIELDS) {
+      const raw = form.elements[f.name].value.trim();
+      const n = Number(raw);
+      const [min, max] = f.name === "households" ? [1, 10000] : [0, counts.households];
+      if (raw === "" || !Number.isInteger(n) || n < min || n > max) {
+        return formMessage(form, `“${f.label}”: enter a whole number from ${min} to ${max}.`);
+      }
+      counts[f.name] = n;
+    }
+
+    test.counts = counts;
+    test.signOff = null; // new numbers need a new confirmation
+    render();
+    window.scrollTo(0, 0);
+  },
+
   signoff: (form) => {
     const name = form.elements.name.value.trim();
     if (!name) return formMessage(form, "Type your name to confirm.");
@@ -147,7 +159,7 @@ const FORMS = {
   },
   rules: (form) => {
     const test = currentTest();
-    if (test.observations.length) return;
+    if (hasData(test)) return;
     const next = {};
     for (const m of MEASURES) {
       const goRaw = form.elements[m.id + "-go"].value;
