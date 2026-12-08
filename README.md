@@ -8,9 +8,8 @@ The problem:
 Companies launch a product that worked at home in a new country, at full scale, before testing whether it fits local habits.
 
 What the app does:
-- Main feature: Test your product before launching, check assumptions with quick research and small real-world tests.
-- Second feature: decide whether to go, adapt or stop.
-
+- Main feature: Checks whether the assumptions about the product demand in the new market are correct with quick research and small real-world tests.
+- Second feature: Make the analysis whether it is worth it to go ahead with the expansion as it is, go ahead with some moderations, or abandon the expansion into that particular country as a whole.
 Live link:
 https://…
 
