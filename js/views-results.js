@@ -227,7 +227,7 @@ function aiViewPanel(test) {
        </section>`
     : `<section class="card ai-view">
          <h2>AI’s view: not judged yet</h2>
-         <p class="muted"><a href="#assumptions">Ask live AI on the Assumptions screen.</a></p>
+         <p class="muted"><a href="#assumptions">Ask the AI on the Assumptions screen.</a></p>
        </section>`;
 }
 

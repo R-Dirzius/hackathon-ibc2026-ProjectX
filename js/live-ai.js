@@ -10,6 +10,7 @@ const AI_RATINGS = ["Promising", "Promising, with changes", "Unlikely"];
 const liveAI = {
   ready: false, // have we found out whether live AI is available?
   ask: null,    // the Claude function, or null
+  agent: false, // can this view run the agent, which needs page functions?
 };
 
 /* Everything the AI is told about an idea. If this changes, the judgement is out of date. */
@@ -23,7 +24,9 @@ function redrawIfResultsShowing() {
 
 function connectLiveAI() {
   const connection = window.claude?.use ? window.claude.use("sample") : Promise.resolve(null);
-  connection.catch(() => null).then((ask) => {
+  connection.catch(() => null).then(async (ask) => {
+    const limits = await ask?.limits?.().catch(() => null);
+    liveAI.agent = Boolean(limits?.tools);
     liveAI.ask = ask;
     liveAI.ready = true;
     redrawIfResultsShowing();
@@ -118,7 +121,7 @@ function liveAIPanel(test) {
   if (!liveAI.ready) {
     body = `<p class="muted">Connecting to live AI…</p>`;
   } else if (!liveAI.ask) {
-    body = `<p class="muted">${esc(test.aiError || "Live AI works in the published version of this app on claude.ai.")}</p>`;
+    body = `<p class="muted">${esc(test.aiError || "The AI agent works in the published version of this app on claude.ai.")}</p>`;
   } else if (test.aiBusy) {
     body = `
       <p role="status"><strong>AI is thinking…</strong> This can take up to a minute.</p>

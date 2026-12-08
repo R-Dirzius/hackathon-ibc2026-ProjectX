@@ -66,6 +66,8 @@ const ACTIONS = {
   print: () => window.print(),
   "ask-ai": () => askLiveAI(currentTest()),
   "stop-ai": () => currentTest().aiBusy?.abort(),
+  "run-agent": () => runAgent(currentTest()),
+  "stop-agent": () => currentTest().agent?.busy?.abort(),
   "ask-forecast": () => askForecast(currentTest()),
   "stop-forecast": () => currentTest().forecastBusy?.abort(),
   theme: (el) => {
@@ -125,6 +127,8 @@ const FORMS = {
         test.forecastBusy = null;
         test.forecastError = "";
         test.forecast = null;
+        test.agent?.busy?.abort();
+        test.agent = null;
         test.assumptions = sampleAssumptions(test);
         test.aiView = isDemoProduct(test) ? DEMO_AI_VIEW : null;
         test.assumptionKey = key;

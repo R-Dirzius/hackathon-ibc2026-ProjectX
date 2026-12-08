@@ -89,10 +89,19 @@ function assumptionsSource(view) {
     : "Claude, an AI, wrote this judgement in advance from general knowledge. No sources were checked, so it can be wrong or out of date.";
 }
 
+/* Own tests get the agent where it can run. Otherwise the single AI question, or a note. */
+function aiPanels(test) {
+  const view = aiView(test) ? aiViewPanel(test) : "";
+  if (!test.isDemo && liveAI.agent) return agentPanel(test) + view;
+  return view || liveAIPanel(test);
+}
+
 function viewAssumptions(test) {
   if (!test.assumptions.length) return `<div class="narrow"><h1>Assumptions</h1>${needsMap()}</div>`;
 
-  const cards = test.assumptions.map((a) => {
+  // While the agent works, show what it has written so far.
+  const draft = test.agent?.draft?.assumptions;
+  const cards = (draft?.length ? draft : test.assumptions).map((a) => {
     const e = evidenceFor(test, a.id);
     return `
       <article class="card assumption">
@@ -109,9 +118,9 @@ function viewAssumptions(test) {
       <p class="muted">AI judges these from its own knowledge. No person has to check them.</p>
       <div class="note-box">
         <p><strong>AI-suggested and not verified.</strong></p>
-        <p>${assumptionsSource(aiView(test))}</p>
+        <p>${assumptionsSource(draft?.length ? { live: true } : aiView(test))}</p>
       </div>
-      ${aiView(test) ? aiViewPanel(test) : liveAIPanel(test)}
+      ${aiPanels(test)}
       ${cards}
       <a class="btn" href="#dashboard">Next: Dashboard</a>
     </div>`;

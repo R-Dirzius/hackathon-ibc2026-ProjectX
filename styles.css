@@ -273,6 +273,8 @@ summary { font-weight: 700; cursor: pointer; padding: .4rem 0; }
 .forecast .guess { font-size: 1.5rem; font-weight: 800; margin-right: .4rem; font-variant-numeric: tabular-nums; }
 .sources { margin: 0; padding-left: 1.1rem; font-size: .9rem; overflow-wrap: anywhere; }
 .sources li { margin-bottom: .5rem; }
+.agent-log { margin: .5rem 0; padding-left: 1.3rem; font-size: .9rem; overflow-wrap: anywhere; }
+.agent-log li { margin-bottom: .4rem; }
 
 fieldset.field { border: 0; padding: 0; margin: .8rem 0 0; min-width: 0; }
 fieldset.field legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
