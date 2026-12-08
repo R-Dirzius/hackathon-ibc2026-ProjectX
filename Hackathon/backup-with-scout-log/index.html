@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Habit Test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <a class="brand" href="#/start">Habit<span>Test</span></a>
+      <span class="demo-badge">Demo data</span>
+    </div>
+    <div class="scenario" role="group" aria-label="Demo scenario">
+      <span>Demo scenario</span>
+      <button type="button" data-action="scenario" data-scenario="go">Go</button>
+      <button type="button" data-action="scenario" data-scenario="adapt">Adapt</button>
+      <button type="button" data-action="scenario" data-scenario="stop">Stop</button>
+    </div>
+    <p id="own-test" class="own-test" hidden>Showing your new test. Pick a scenario to go back to the demo.</p>
+  </header>
+
+  <main id="main"></main>
+
+  <nav class="tabs" aria-label="Screens">
+    <a href="#/map" data-nav="map"><b>1</b>Habit map</a>
+    <a href="#/assumptions" data-nav="assumptions"><b>2</b>Assumptions</a>
+    <a href="#/log" data-nav="log"><b>3</b>Scout log</a>
+    <a href="#/dashboard" data-nav="dashboard"><b>4</b>Dashboard</a>
+    <a href="#/card" data-nav="card"><b>5</b>Habit card</a>
+  </nav>
+
+  <script src="js/data.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/views-results.js"></script>
+  <script src="js/views-input.js"></script>
+  <script src="js/app.js"></script>
+  <script>render();</script>
+</body>
+</html>
