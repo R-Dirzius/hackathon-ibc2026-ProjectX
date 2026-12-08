@@ -2,10 +2,10 @@
 IBC Hackathon 12-08. Team - Project X
 
 Who it is for:
-Companies and business owners, entrepreneurs who look for a cheaper alternative to new market research
+Companies, business owners and entrepreneurs who look for a cheaper alternative to new market research.
 
 The problem:
-Companies launch a product that worked at home in a new country, at full scale, before testing whether it fits local habits.
+Companies launch a product that worked at home, in a new country, at full scale, before testing whether it fits local habits.
 
 What the app does:
 - Main feature: Checks whether the assumptions about the product demand in the new market are correct with quick research and small real-world tests.
