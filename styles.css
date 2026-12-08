@@ -92,7 +92,7 @@ a { color: var(--accent); }
   color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
 }
 .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; color: var(--text); text-decoration: none; padding: .4rem 0; }
-.brand span { color: var(--accent); margin-left: .25rem; }
+.brand span { color: var(--accent); }
 .demo-badge {
   display: inline-block; white-space: nowrap;
   font: 700 .72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase;

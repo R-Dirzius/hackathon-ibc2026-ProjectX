@@ -52,6 +52,11 @@ function viewMap(test) {
     <div class="narrow">
       <h1>Habit Map</h1>
       <p class="muted">What are you testing, and what must already happen in people’s day?</p>
+      ${locked ? `
+        <div class="note-box">
+          <p><strong>This test is locked.</strong> Households have already tried this product, so it cannot be swapped.</p>
+          <button class="btn" data-action="new-test">Test your own product</button>
+        </div>` : ""}
       <form data-form="map" class="card" novalidate>
         ${field("product", "Product", "e.g. Lithuanian curd cheese snack")}
         ${field("home", "Home country", "e.g. Lithuania")}
